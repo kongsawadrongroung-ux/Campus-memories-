@@ -1,0 +1,1402 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7959c7">
+<meta name="robots" content="noindex">
+<title>Campus Studio — Photobooth</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#f6f3fb;--card:#fff;--ink:#30253e;--muted:#81728e;
+  --line:#e9e1f1;--purple:#7959c7;--pink:#fce4ef;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg)}
+body{
+  color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+button,input,select{font:inherit}
+button{
+  min-height:44px;padding:10px 14px;border-radius:14px;
+  border:1px solid var(--line);background:#fff;color:var(--ink);
+  cursor:pointer;font-weight:650;touch-action:manipulation;
+}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:var(--purple);color:#fff;border-color:var(--purple)}
+.pink{background:var(--pink);border-color:#efcbdc}
+.danger{color:#af3655}
+.small{min-height:36px;font-size:13px;padding:7px 11px;border-radius:11px}
+.mini{min-height:30px;font-size:11px;padding:4px 8px;border-radius:8px}
+input:not([type=checkbox]):not([type=range]):not([type=file]),select{
+  width:100%;min-height:42px;padding:8px 11px;
+  border:1px solid var(--line);border-radius:12px;
+  background:#fff;color:var(--ink);
+}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--purple);flex:none}
+input[type=range]{width:100%;accent-color:var(--purple)}
+.fileHidden{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px}
+label{display:grid;gap:6px;font-size:14px}
+.check{display:flex;align-items:flex-start;gap:9px;line-height:1.5}
+small,.muted{color:var(--muted);line-height:1.6;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* โครงหน้าหลัก */
+.app{display:flex;flex-direction:column;min-height:100vh}
+.top{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));
+}
+.brand{font-size:21px;font-weight:850;letter-spacing:-.5px}
+.brand span{color:var(--purple)}
+.sub{font-size:11px;color:var(--muted);margin-top:2px}
+.badge{
+  background:#eee6fc;color:#73509d;padding:6px 10px;
+  border-radius:30px;font-size:11px;white-space:nowrap;
+}
+.workspace{display:grid;grid-template-columns:1fr;gap:12px;padding:0 12px 12px}
+
+/* กล้อง */
+.cameraPane{display:flex;flex-direction:column;gap:10px;min-width:0}
+.stage{
+  position:relative;background:#1f1828;border-radius:22px;
+  overflow:hidden;height:58vh;min-height:300px;
+}
+#video{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;opacity:.01;pointer-events:none;
+}
+#live{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:contain;display:block;
+}
+.overlayTop{
+  position:absolute;z-index:3;top:12px;left:12px;right:12px;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  pointer-events:none;
+}
+.overlayTop>*{pointer-events:auto}
+.chip{
+  background:#000a;color:#fff;padding:7px 13px;
+  border-radius:30px;font-size:14px;font-weight:700;
+}
+.glass{background:#000a;color:#fff;border-color:#fff5;min-height:40px}
+.startBox{
+  position:absolute;z-index:3;left:50%;top:50%;
+  transform:translate(-50%,-50%);
+  display:grid;gap:10px;justify-items:center;text-align:center;
+}
+.startCam{font-size:18px;padding:16px 26px}
+.startHint{color:#fffc;font-size:13px}
+#countdown{
+  position:absolute;z-index:2;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;color:#fff;
+  text-shadow:0 3px 22px #000a;pointer-events:none;background:#0002;
+}
+#number{font-size:clamp(80px,14vw,150px);font-weight:850;line-height:1}
+#shotLabel{font-size:20px;margin-top:12px}
+#shutter{
+  position:absolute;z-index:3;left:50%;bottom:18px;
+  transform:translateX(-50%);
+  width:92px;height:92px;min-height:0;padding:0;border-radius:50%;
+  background:#fff;color:var(--purple);border:none;
+  box-shadow:0 0 0 6px #ffffff66,0 8px 25px #0006;
+  font-size:18px;font-weight:800;
+}
+#shutter.stop{background:#e2456b;color:#fff}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.quick label{font-size:12px;color:var(--muted);gap:4px}
+
+/* แผงด้านข้าง */
+.side{
+  background:#fff;border:1px solid var(--line);border-radius:22px;
+  display:flex;flex-direction:column;min-width:0;overflow:hidden;
+}
+#status{
+  margin:12px 12px 0;padding:10px 12px;background:#f6f1fe;color:#725197;
+  border-radius:12px;font-size:13px;line-height:1.5;
+}
+.tabs{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.tab{flex:1;min-height:40px;padding:6px}
+.tab.active{background:var(--purple);border-color:var(--purple);color:#fff}
+.tabBadge{
+  display:inline-block;min-width:20px;padding:1px 6px;border-radius:20px;
+  background:#e2456b;color:#fff;font-size:11px;
+}
+.tabBadge:empty{display:none}
+.panel{padding:14px;overflow:auto;-webkit-overflow-scrolling:touch}
+.preview{
+  display:flex;justify-content:center;background:#efeaf4;
+  border-radius:16px;padding:14px;
+}
+#design{
+  display:block;max-width:100%;max-height:46vh;width:auto;height:auto;
+  box-shadow:0 8px 22px #34253a33;
+}
+#thumbs{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.thumb{
+  display:grid;gap:4px;justify-items:center;padding:6px;
+  border:1px solid var(--line);border-radius:12px;background:#fff;font-size:11px;
+}
+.thumbPic{
+  width:62px;height:58px;display:flex;align-items:center;justify-content:center;
+  background:#efeaf4;border-radius:6px;color:#a99bb7;font-weight:800;font-size:18px;
+  overflow:hidden;
+}
+.thumbPic img{max-width:100%;max-height:100%;object-fit:contain}
+.thumbBtns{display:flex;gap:4px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.actions>button{flex:1;min-width:120px}
+#ready{
+  margin-top:14px;padding:14px;border-radius:16px;
+  background:#f1ebfc;border:1px solid #e2d5f5;
+}
+#ready h3{margin:0 0 4px;font-size:16px;word-break:break-word}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.wide{grid-column:1/-1}
+.notice{
+  padding:11px 13px;background:#fff8e9;border:1px solid #eee0bc;
+  border-radius:14px;font-size:13px;line-height:1.6;margin-bottom:14px;
+}
+#queueList{display:grid;gap:9px;margin-top:10px}
+.job{
+  display:flex;gap:11px;align-items:center;padding:10px;
+  border:1px solid var(--line);border-radius:15px;flex-wrap:wrap;
+}
+.job img{width:40px;height:60px;object-fit:contain;background:#eee8f4}
+.jobinfo{flex:1;min-width:140px}
+.jobinfo b{display:block;font-size:15px;word-break:break-word}
+.jobinfo small{display:block}
+.done{color:#348455}
+#flashScreen{position:fixed;inset:0;z-index:100;background:#fff;pointer-events:none}
+[hidden]{display:none!important}
+
+/* iPad แนวนอน: ทุกอย่างอยู่ในจอเดียว ไม่ต้องเลื่อน */
+@media (orientation:landscape) and (min-width:700px){
+  .app{height:100vh;height:100dvh;overflow:hidden}
+  .workspace{
+    flex:1;min-height:0;
+    grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);
+  }
+  .cameraPane{min-height:0}
+  .stage{flex:1;height:auto;min-height:0}
+  .side{min-height:0}
+  .panel{flex:1;min-height:0}
+  #shutter{left:auto;right:22px;bottom:auto;top:50%;transform:translateY(-50%)}
+  #design{max-height:48vh}
+}
+@media (max-width:520px){
+  .quick{grid-template-columns:1fr 1fr}
+  .controls{grid-template-columns:1fr}
+  .wide{grid-column:auto}
+  .badge{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header class="top">
+  <div>
+    <div class="brand">CAMPUS <span>STUDIO</span></div>
+    <div class="sub">PHOTOBOOTH · little moments, lovely memories</div>
+  </div>
+  <div class="row">
+    <span class="badge">LOCAL PHOTO MODE</span>
+    <button id="full" class="small lock">เต็มหน้าจอ</button>
+  </div>
+</header>
+
+<input id="fileInput" class="fileHidden" type="file" accept="image/*" multiple>
+
+<div class="workspace">
+  <!-- ฝั่งกล้อง -->
+  <section class="cameraPane">
+    <div class="stage" id="stage">
+      <video id="video" autoplay muted playsinline></video>
+      <canvas id="live" width="480" height="480"></canvas>
+
+      <div class="overlayTop">
+        <span id="shotChip" class="chip">ภาพ 0/3</span>
+        <div class="row">
+          <button id="uploadTop" class="glass lock">ใส่รูปจากเครื่อง</button>
+          <button id="switchCamera" class="glass lock">สลับกล้อง</button>
+        </div>
+      </div>
+
+      <div id="startBox" class="startBox">
+        <button id="startCam" class="primary startCam">แตะเพื่อเปิดกล้อง</button>
+        <span class="startHint">หรือแตะ “ใส่รูปจากเครื่อง” มุมขวาบน</span>
+      </div>
+
+      <div id="countdown" hidden>
+        <div id="number"></div>
+        <div id="shotLabel"></div>
+      </div>
+
+      <button id="shutter" aria-label="ถ่ายภาพ">ถ่าย</button>
+    </div>
+
+    <div class="quick">
+      <label>รูปแบบ
+        <select id="layout" class="lock">
+          <option value="strip3">2×6 · 3 ช่อง</option>
+          <option value="strip4">2×6 · 4 ช่อง</option>
+          <option value="grid4">4×6 · 4 ช่อง</option>
+          <option value="single">4×6 · ภาพเดียว</option>
+        </select>
+      </label>
+      <label>ฟิลเตอร์
+        <select id="filter" class="lock"></select>
+      </label>
+      <label>กรอบ
+        <select id="frame" class="lock"></select>
+      </label>
+      <label>นับถอยหลัง
+        <select id="timer" class="lock">
+          <option value="0">ไม่นับ</option>
+          <option value="3" selected>3 วินาที</option>
+          <option value="5">5 วินาที</option>
+          <option value="10">10 วินาที</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <!-- ฝั่งแผงควบคุม -->
+  <aside class="side">
+    <p id="status" role="status" aria-live="polite">แตะ “เปิดกล้อง” หรือ “ใส่รูปจากเครื่อง” เพื่อเริ่ม</p>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="review">ตรวจภาพ</button>
+      <button class="tab" data-tab="settings">ตั้งค่า</button>
+      <button class="tab" data-tab="queue">คิว <span id="queueBadge" class="tabBadge"></span></button>
+    </nav>
+
+    <!-- แท็บตรวจภาพ -->
+    <div class="panel" id="panel-review">
+      <div class="preview">
+        <canvas id="design" width="600" height="1800"></canvas>
+      </div>
+      <div id="thumbs"></div>
+      <p id="progress" class="muted"></p>
+
+      <div class="actions" style="margin-top:4px">
+        <button id="uploadReview" class="lock">ใส่รูปจากเครื่อง (หลายรูปได้)</button>
+      </div>
+
+      <label style="margin-top:12px">ตั้งชื่อชุดภาพ (ไม่บังคับ)
+        <input id="jobName" class="lock" maxlength="40" autocomplete="off"
+          placeholder="เช่น มายด์ & เพื่อน, โต๊ะ 5, คณะวิศวะ">
+      </label>
+
+      <div class="actions">
+        <button id="prepare" class="primary lock">บันทึกเข้าคิว</button>
+        <button id="next" class="pink lock">ลูกค้าคนถัดไป</button>
+      </div>
+
+      <div id="ready" hidden>
+        <h3 id="readyTitle">พร้อมแล้ว</h3>
+        <small id="readyCode"></small>
+        <div class="actions">
+          <button id="printPhoto" class="primary lock">พิมพ์ 4×6</button>
+          <button id="sharePhoto" class="lock">แชร์ / AirDrop</button>
+        </div>
+        <div class="actions">
+          <button id="downloadPhoto" class="lock">ดาวน์โหลดภาพลูกค้า</button>
+          <button id="downloadPrint" class="lock">ดาวน์โหลดไฟล์พิมพ์</button>
+          <button id="renameCurrent" class="lock">แก้ชื่อ</button>
+        </div>
+      </div>
+
+      <p class="muted">
+        แบบ 2×6 จะพิมพ์สองแถบเหมือนกันบนกระดาษ 4×6 หนึ่งแผ่น แล้วตัดครึ่ง
+        ส่วนภาพที่ส่งให้ลูกค้าเป็นแถบเดียว
+      </p>
+    </div>
+
+    <!-- แท็บตั้งค่า -->
+    <div class="panel" id="panel-settings" hidden>
+      <div class="notice">
+        <strong>ภาพอยู่เฉพาะในแท็บนี้:</strong>
+        ทั้งรูปที่ถ่ายและรูปจากเครื่องไม่ถูกอัปโหลด
+        กรุณาดาวน์โหลดหรือแชร์ก่อนปิดหรือรีโหลดหน้าเว็บ
+      </div>
+      <div class="controls">
+        <label>อุปกรณ์กล้อง
+          <select id="device" class="lock"><option value="">อัตโนมัติ</option></select>
+        </label>
+        <label>แสงช่วยถ่าย
+          <select id="light" class="lock">
+            <option value="off">ปิด</option>
+            <option value="screen">แสงหน้าจอ</option>
+            <option value="torch">ไฟกล้อง ถ้ารองรับ</option>
+          </select>
+        </label>
+        <label class="wide">ข้อความด้านล่างกรอบ
+          <input id="caption" class="lock" maxlength="60" value="OUR CAMPUS MEMORIES">
+        </label>
+        <label class="wide">ซูมจัดองค์ประกอบ (มีผลกับทุกช่อง)
+          <input id="zoom" class="lock" type="range" min="1" max="1.8" step=".02" value="1">
+        </label>
+        <label class="check">
+          <input id="mirror" class="lock" type="checkbox">
+          <span>กลับภาพแบบกระจก<br><small>ไม่เลือก = ภาพไม่กลับซ้ายขวา · ไม่มีผลกับรูปจากเครื่อง</small></span>
+        </label>
+        <label class="check">
+          <input id="sound" class="lock" type="checkbox" checked>
+          เสียงนับถอยหลัง
+        </label>
+        <label class="check">
+          <input id="date" class="lock" type="checkbox">
+          เพิ่มวันที่บนกรอบ
+        </label>
+        <label class="check">
+          <input id="cut" class="lock" type="checkbox">
+          เส้นตัดกลางแผ่น (2×6)
+        </label>
+      </div>
+      <div class="actions">
+        <button id="openCamera" class="lock">เปิด / รีเฟรชกล้อง</button>
+        <button id="closeCamera" class="lock">ปิดกล้อง</button>
+      </div>
+    </div>
+
+    <!-- แท็บคิว -->
+    <div class="panel" id="panel-queue" hidden>
+      <p id="queueCount" class="muted" style="margin-top:0"></p>
+      <p class="muted">
+        คิวเก็บไว้ในแท็บนี้เท่านั้น (สูงสุด 15 ชุด) ไม่ใช่การสำรองข้อมูล
+        กด “พิมพ์แล้ว” หลังตรวจว่ากระดาษออกจริง
+      </p>
+      <div id="queueList"></div>
+    </div>
+  </aside>
+</div>
+</div>
+
+<div id="flashScreen" hidden></div>
+
+<script>
+"use strict";
+
+const $=id=>document.getElementById(id);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const isLandscape=()=>matchMedia("(orientation: landscape) and (min-width: 700px)").matches;
+
+const FILTERS=[
+  {name:"ต้นฉบับ"},
+  {name:"ขาวดำ · Classic",sat:0,con:1.15},
+  {name:"สดใส · Vivid",sat:1.35,con:1.08,bright:1.04},
+  {name:"ย้อนยุค · Vintage",sat:.75,con:.9,tint:[12,5,-10],fade:.05,grain:5},
+  {name:"น้ำตาลเก่า · Sepia",sat:.12,tint:[32,16,-18],con:.95},
+  {name:"แดงมีเกรน · Red Film",sat:.75,tint:[34,-12,-8],grain:17,con:1.06},
+  {name:"พาสเทล · Pastel",sat:.76,con:.84,bright:1.08,tint:[6,0,7]},
+  {name:"โทนเย็น · Cool",sat:.92,tint:[-9,2,15]},
+  {name:"โทนอุ่น · Warm",sat:1.06,tint:[14,7,-6],bright:1.03},
+  {name:"ฟิล์ม · Grain",sat:.85,con:1.15,tint:[2,4,-5],grain:9},
+  {name:"ละมุน · Soft",sat:.72,con:.8,bright:1.14,tint:[7,0,6]}
+];
+
+const FRAMES=[
+  {name:"ขาวเรียบ",bg:"#ffffff",fg:"#302838"},
+  {name:"ดำเรียบ",bg:"#17141c",fg:"#ffffff"},
+  {name:"ชมพูประกาย",bg:"#ffe3ee",fg:"#a04f73",deco:"stars"},
+  {name:"ลาเวนเดอร์",bg:"#eee5ff",fg:"#7954ab",deco:"stars"},
+  {name:"กากเพชรแชมเปญ",bg:"#f2e8d5",fg:"#85653c",deco:"glitter"},
+  {name:"สติ๊กเกอร์เพชร",bg:"#e7f2ff",fg:"#567bad",deco:"diamond"},
+  {name:"ตารางคลาสสิก",bg:"#ffffff",fg:"#25212c",deco:"checker"},
+  {name:"ดาวกลางคืน",bg:"#172038",fg:"#dce9ff",deco:"stars"}
+];
+
+const LAYOUTS={
+  strip3:{w:600,rows:3,cols:1,m:42,gap:24,footer:260},
+  strip4:{w:600,rows:4,cols:1,m:42,gap:22,footer:160},
+  grid4:{w:1200,rows:2,cols:2,m:60,gap:30,footer:190},
+  single:{w:1200,rows:1,cols:1,m:65,gap:0,footer:220}
+};
+
+const S={
+  stream:null,facing:"user",shots:[],busy:false,
+  capturing:false,cancelled:false,audio:null,wake:null,
+  jobs:[],current:null,layout:"strip3",date:new Date(),sequence:0,
+  uploadTarget:null
+};
+
+const video=$("video");
+const live=$("live");
+const design=$("design");
+const printCanvas=document.createElement("canvas");
+printCanvas.width=1200;
+printCanvas.height=1800;
+
+FILTERS.forEach((f,i)=>$("filter").add(new Option(f.name,String(i))));
+FRAMES.forEach((f,i)=>$("frame").add(new Option(f.name,String(i))));
+
+function note(text){$("status").textContent=text;}
+
+/* ---------- แท็บ ---------- */
+function showTab(name){
+  document.querySelectorAll(".tab").forEach(t=>{
+    t.classList.toggle("active",t.dataset.tab===name);
+  });
+  ["review","settings","queue"].forEach(n=>{
+    $("panel-"+n).hidden=n!==name;
+  });
+}
+document.querySelectorAll(".tab").forEach(t=>{
+  t.onclick=()=>showTab(t.dataset.tab);
+});
+
+/* ---------- ตั้งชื่อ ---------- */
+function cleanName(text){
+  return String(text||"")
+    .replace(/[\\/:*?"<>|#%{}~]/g,"")
+    .replace(/\s+/g," ")
+    .trim()
+    .slice(0,40);
+}
+function fileBase(job){
+  const name=cleanName(job.name).replace(/ /g,"_");
+  return name?`${name}_${job.code}`:job.code;
+}
+
+/* ---------- เลย์เอาต์ ---------- */
+function geometry(){
+  const l=LAYOUTS[$("layout").value];
+  const width=(l.w-2*l.m-(l.cols-1)*l.gap)/l.cols;
+  const height=(1800-l.m-l.footer-(l.rows-1)*l.gap)/l.rows;
+  const slots=[];
+  for(let r=0;r<l.rows;r++){
+    for(let c=0;c<l.cols;c++){
+      slots.push({x:l.m+c*(width+l.gap),y:l.m+r*(height+l.gap),w:width,h:height});
+    }
+  }
+  return {...l,slots};
+}
+
+function complete(){
+  return geometry().slots.every((_,i)=>Boolean(S.shots[i]));
+}
+
+function cameraReady(){
+  return Boolean(S.stream?.getVideoTracks().some(t=>t.readyState==="live"));
+}
+
+function updateButtons(){
+  document.querySelectorAll(".lock").forEach(el=>el.disabled=S.busy);
+
+  const ready=cameraReady();
+  const done=complete();
+  const slots=geometry().slots;
+  const total=slots.length;
+  const count=slots.filter((_,i)=>S.shots[i]).length;
+
+  const shutter=$("shutter");
+  shutter.disabled=S.capturing?false:(S.busy||!ready||done);
+  shutter.textContent=S.capturing?"หยุด":done?"ครบ":"ถ่าย";
+  shutter.classList.toggle("stop",S.capturing);
+
+  $("startBox").hidden=ready||S.busy||count>0;
+  $("prepare").disabled=S.busy||!done;
+  $("closeCamera").disabled=S.busy||!ready;
+
+  document.querySelectorAll(".needCam").forEach(el=>{
+    el.disabled=S.busy||!ready;
+  });
+
+  $("shotChip").textContent=`ภาพ ${count}/${total}`;
+  $("progress").textContent=done
+    ?"ครบแล้ว · ใช้ปุ่ม “ถ่าย” หรือ “รูป” ใต้ช่องเพื่อเปลี่ยนเฉพาะช่องนั้น"
+    :`มีภาพแล้ว ${count}/${total} ช่อง · ถ่ายหรือใส่รูปจากเครื่องให้ครบ`;
+}
+
+function busy(value){
+  S.busy=value;
+  updateButtons();
+}
+
+function invalidate(){
+  S.current=null;
+  $("ready").hidden=true;
+}
+
+function clearShots(){
+  S.shots.forEach(c=>{if(c){c.width=1;c.height=1;}});
+  S.shots=[];
+  S.date=new Date();
+  invalidate();
+}
+
+/* ---------- ฟิลเตอร์และการวาด ---------- */
+function randomFrom(seed){
+  let n=seed>>>0;
+  return ()=>{
+    n=(Math.imul(n,1664525)+1013904223)>>>0;
+    return n/4294967296;
+  };
+}
+
+function filterCanvas(canvas,index,seed){
+  if(!index)return;
+  const f=FILTERS[index];
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});
+  const image=ctx.getImageData(0,0,canvas.width,canvas.height);
+  const p=image.data;
+  const sat=f.sat??1,con=f.con??1,bright=f.bright??1;
+  const tint=f.tint||[0,0,0],fade=f.fade||0;
+  const rand=randomFrom(seed+index*991);
+
+  for(let i=0;i<p.length;i+=4){
+    const y=.2126*p[i]+.7152*p[i+1]+.0722*p[i+2];
+    const noise=(rand()-.5)*(f.grain||0)*2;
+    for(let k=0;k<3;k++){
+      const color=((y+(p[i+k]-y)*sat-128)*con+128)*bright;
+      p[i+k]=(color+tint[k]+noise)*(1-fade)+255*fade;
+    }
+  }
+  ctx.putImageData(image,0,0);
+}
+
+function drawCover(ctx,source,w,h){
+  const sw=source.videoWidth||source.width;
+  const sh=source.videoHeight||source.height;
+  if(!sw||!sh)return;
+  const scale=Math.max(w/sw,h/sh)*Number($("zoom").value);
+  const cw=w/scale,ch=h/scale;
+  ctx.save();
+  // รูปจากเครื่องไม่กลับด้าน แม้เปิดโหมดกระจก
+  if($("mirror").checked&&!source.uploaded){
+    ctx.translate(w,0);
+    ctx.scale(-1,1);
+  }
+  ctx.drawImage(source,(sw-cw)/2,(sh-ch)/2,cw,ch,0,0,w,h);
+  ctx.restore();
+}
+
+function tile(source,w,h,seed){
+  const c=document.createElement("canvas");
+  c.width=Math.max(1,Math.round(w));
+  c.height=Math.max(1,Math.round(h));
+  drawCover(c.getContext("2d"),source,c.width,c.height);
+  filterCanvas(c,Number($("filter").value),seed);
+  return c;
+}
+
+function star(ctx,x,y,size,color){
+  ctx.save();
+  ctx.strokeStyle=color;
+  ctx.lineWidth=Math.max(1,size/7);
+  ctx.beginPath();
+  ctx.moveTo(x-size,y);ctx.lineTo(x+size,y);
+  ctx.moveTo(x,y-size);ctx.lineTo(x,y+size);
+  ctx.moveTo(x-size*.45,y-size*.45);ctx.lineTo(x+size*.45,y+size*.45);
+  ctx.moveTo(x-size*.45,y+size*.45);ctx.lineTo(x+size*.45,y-size*.45);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function diamond(ctx,x,y,s){
+  ctx.save();
+  ctx.fillStyle="#ffffff";
+  ctx.strokeStyle="#8aaed7";
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(x-s,y-s*.2);
+  ctx.lineTo(x-s*.5,y-s*.8);
+  ctx.lineTo(x+s*.5,y-s*.8);
+  ctx.lineTo(x+s,y-s*.2);
+  ctx.lineTo(x,y+s);
+  ctx.closePath();
+  ctx.fill();ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x-s,y-s*.2);ctx.lineTo(x+s,y-s*.2);
+  ctx.moveTo(x-s*.5,y-s*.8);ctx.lineTo(x,y+s);
+  ctx.lineTo(x+s*.5,y-s*.8);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function decorate(ctx,g,f){
+  if(!f.deco||f.deco==="checker")return;
+  const rand=randomFrom(8047);
+  const safe=(x,y)=>{
+    const overPhoto=g.slots.some(p=>
+      x>p.x-18&&x<p.x+p.w+18&&y>p.y-18&&y<p.y+p.h+18);
+    const overCaption=x>g.w*.12&&x<g.w*.88&&y>1800-g.footer+25&&y<1770;
+    return !overPhoto&&!overCaption;
+  };
+
+  if(f.deco==="glitter"){
+    for(let i=0;i<2800;i++){
+      const x=rand()*g.w,y=rand()*1800;
+      if(!safe(x,y))continue;
+      ctx.fillStyle=["#fffdf2","#d6b46f","#ffffff","#b4976d"][i%4];
+      ctx.globalAlpha=.5+rand()*.5;
+      ctx.fillRect(x,y,2+rand()*5,2+rand()*5);
+    }
+    ctx.globalAlpha=1;
+  }
+
+  for(let i=0;i<420;i++){
+    const x=18+rand()*(g.w-36),y=18+rand()*1764;
+    if(!safe(x,y))continue;
+    if(f.deco==="diamond"&&i%3===0)diamond(ctx,x,y,11+rand()*6);
+    else star(ctx,x,y,4+rand()*7,f.fg);
+  }
+}
+
+function fittedText(ctx,text,width,size){
+  while(size>12){
+    ctx.font=`600 ${size}px system-ui,sans-serif`;
+    if(ctx.measureText(text).width<=width)break;
+    size--;
+  }
+}
+
+function render(){
+  const g=geometry();
+  const f=FRAMES[Number($("frame").value)];
+  design.width=g.w;
+  design.height=1800;
+  const ctx=design.getContext("2d");
+
+  ctx.fillStyle=f.bg;
+  ctx.fillRect(0,0,g.w,1800);
+
+  if(f.deco==="checker"){
+    const n=28;
+    ctx.fillStyle="#25212c";
+    for(let y=0;y<1800;y+=n){
+      for(let x=0;x<g.w;x+=n){
+        if((x/n+y/n)%2===0)ctx.fillRect(x,y,n,n);
+      }
+    }
+    ctx.fillStyle="#fff";
+    ctx.fillRect(g.m*.6,1800-g.footer+12,g.w-g.m*1.2,g.footer-26);
+  }
+
+  g.slots.forEach((p,i)=>{
+    if(S.shots[i]){
+      const image=tile(S.shots[i],p.w,p.h,101+i);
+      ctx.drawImage(image,p.x,p.y,p.w,p.h);
+      image.width=1;image.height=1;
+    }else{
+      ctx.fillStyle="#e9e4ef";
+      ctx.fillRect(p.x,p.y,p.w,p.h);
+      ctx.fillStyle="#a99bb7";
+      ctx.font="500 60px system-ui";
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText(String(i+1),p.x+p.w/2,p.y+p.h/2);
+    }
+  });
+
+  decorate(ctx,g,f);
+
+  const text=$("caption").value.trim();
+  const middle=1800-g.footer/2;
+  ctx.fillStyle=f.fg;
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+
+  if(text){
+    fittedText(ctx,text,g.w-g.m*2,g.w===600?25:36);
+    ctx.fillText(text,g.w/2,middle-($("date").checked?15:0));
+  }
+  if($("date").checked){
+    ctx.font=`${g.w===600?20:27}px system-ui`;
+    ctx.fillText(S.date.toLocaleDateString("th-TH"),g.w/2,middle+(text?32:0));
+  }
+
+  const pc=printCanvas.getContext("2d");
+  pc.fillStyle="#fff";
+  pc.fillRect(0,0,1200,1800);
+  pc.drawImage(design,0,0);
+
+  if(g.w===600){
+    pc.drawImage(design,600,0);
+    if($("cut").checked){
+      pc.save();
+      pc.strokeStyle="#bcbcbc";pc.lineWidth=1;
+      pc.setLineDash([9,12]);
+      pc.beginPath();pc.moveTo(600,0);pc.lineTo(600,1800);
+      pc.stroke();pc.restore();
+    }
+  }
+
+  renderThumbs();
+  updateButtons();
+}
+
+/* รูปย่อยทุกช่อง: มีปุ่ม “ถ่าย” และ “รูป” แยกกัน */
+function renderThumbs(){
+  $("thumbs").replaceChildren();
+  geometry().slots.forEach((p,i)=>{
+    const box=document.createElement("div");
+    box.className="thumb";
+
+    const pic=document.createElement("div");
+    pic.className="thumbPic";
+    if(S.shots[i]){
+      const image=document.createElement("img");
+      const small=tile(S.shots[i],100,100*p.h/p.w,101+i);
+      image.src=small.toDataURL("image/jpeg",.8);
+      image.alt=`ภาพช่อง ${i+1}`;
+      small.width=1;small.height=1;
+      pic.append(image);
+    }else{
+      pic.textContent=String(i+1);
+    }
+
+    const label=document.createElement("span");
+    label.textContent=`ช่อง ${i+1}`;
+
+    const btns=document.createElement("div");
+    btns.className="thumbBtns";
+
+    const cam=document.createElement("button");
+    cam.className="mini lock needCam";
+    cam.textContent="ถ่าย";
+    cam.onclick=()=>{
+      if(!isLandscape())$("stage").scrollIntoView({behavior:"smooth",block:"start"});
+      capture(i);
+    };
+
+    const up=document.createElement("button");
+    up.className="mini lock";
+    up.textContent="รูป";
+    up.onclick=()=>pickFiles(i);
+
+    btns.append(cam,up);
+    box.append(pic,label,btns);
+    $("thumbs").append(box);
+  });
+}
+
+/* ---------- ใส่รูปจากเครื่อง ---------- */
+function pickFiles(target=null){
+  if(S.busy)return;
+  S.uploadTarget=target;
+  const input=$("fileInput");
+  input.multiple=target===null;
+  input.value="";
+  input.click();
+}
+
+async function fileToCanvas(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();
+    await new Promise((resolve,reject)=>{
+      img.onload=resolve;
+      img.onerror=()=>reject(new Error("เปิดไฟล์นี้ไม่ได้"));
+      img.src=url;
+    });
+    const sw=img.naturalWidth,sh=img.naturalHeight;
+    if(!sw||!sh)throw new Error("ไฟล์ภาพไม่ถูกต้อง");
+    const scale=Math.min(1,2000/Math.max(sw,sh));
+    const c=document.createElement("canvas");
+    c.width=Math.round(sw*scale);
+    c.height=Math.round(sh*scale);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    c.uploaded=true;
+    return c;
+  }finally{
+    URL.revokeObjectURL(url);
+  }
+}
+
+$("fileInput").onchange=async()=>{
+  const files=[...$("fileInput").files];
+  $("fileInput").value="";
+  if(!files.length)return;
+
+  const slots=geometry().slots;
+  let targets;
+  if(S.uploadTarget!==null){
+    targets=[S.uploadTarget];
+  }else{
+    targets=slots.map((_,i)=>i).filter(i=>!S.shots[i]);
+    if(!targets.length){
+      if(!confirm("ทุกช่องมีรูปแล้ว ต้องการแทนที่ตั้งแต่ช่อง 1 หรือไม่?"))return;
+      targets=slots.map((_,i)=>i);
+    }
+  }
+
+  const count=Math.min(files.length,targets.length);
+  let ok=0;
+  busy(true);
+  note("กำลังโหลดรูปจากเครื่อง...");
+  try{
+    for(let k=0;k<count;k++){
+      try{
+        const canvas=await fileToCanvas(files[k]);
+        const i=targets[k];
+        if(S.shots[i]){S.shots[i].width=1;S.shots[i].height=1;}
+        S.shots[i]=canvas;
+        ok++;
+      }catch{}
+    }
+  }finally{
+    busy(false);
+  }
+
+  invalidate();
+  render();
+
+  let msg=`ใส่รูปแล้ว ${ok} รูป`;
+  if(ok<count)msg+=` · เปิดไม่ได้ ${count-ok} ไฟล์`;
+  if(files.length>targets.length)msg+=` · เลือกมาเกิน ${files.length-targets.length} รูป จึงไม่ได้ใช้`;
+  if(complete()){
+    showTab("review");
+    msg+=" · ครบทุกช่องแล้ว ตั้งชื่อแล้วกด “บันทึกเข้าคิว”";
+  }
+  note(msg);
+};
+
+$("uploadTop").onclick=()=>pickFiles(null);
+$("uploadReview").onclick=()=>pickFiles(null);
+
+/* ---------- ภาพกล้องสด ---------- */
+let lastFrame=0;
+function liveLoop(time){
+  requestAnimationFrame(liveLoop);
+  if(time-lastFrame<150||!S.stream||document.hidden||
+     video.readyState<2||!video.videoWidth)return;
+  lastFrame=time;
+
+  const p=geometry().slots[0];
+  const max=560;
+  let w,h;
+  if(p.w>=p.h){w=max;h=Math.round(max*p.h/p.w);}
+  else{h=max;w=Math.round(max*p.w/p.h);}
+
+  if(live.width!==w||live.height!==h){live.width=w;live.height=h;}
+
+  try{
+    const ctx=live.getContext("2d",{willReadFrequently:true});
+    drawCover(ctx,video,w,h);
+    filterCanvas(live,Number($("filter").value),101);
+  }catch{}
+}
+requestAnimationFrame(liveLoop);
+
+async function keepAwake(){
+  try{
+    if("wakeLock" in navigator&&!document.hidden&&(!S.wake||S.wake.released)){
+      S.wake=await navigator.wakeLock.request("screen");
+    }
+  }catch{}
+}
+
+function stopStream(){
+  const stream=S.stream;
+  S.stream=null;
+  stream?.getTracks().forEach(t=>t.stop());
+  video.srcObject=null;
+  live.getContext("2d").clearRect(0,0,live.width,live.height);
+  if(S.wake&&!S.wake.released)S.wake.release().catch(()=>{});
+}
+
+async function applyLight(){
+  const track=S.stream?.getVideoTracks()[0];
+  if(!track)return;
+  const wants=$("light").value==="torch";
+  const supports=Boolean(track.getCapabilities?.().torch);
+
+  if(wants&&!supports){
+    $("light").value="screen";
+    note("กล้องนี้ไม่รองรับไฟกล้องผ่านเว็บ เปลี่ยนเป็นแสงหน้าจอแล้ว");
+    return;
+  }
+  if(supports){
+    try{await track.applyConstraints({advanced:[{torch:wants}]});}
+    catch{
+      if(wants){
+        $("light").value="screen";
+        note("เปิดไฟกล้องไม่ได้ เปลี่ยนเป็นแสงหน้าจอแล้ว");
+      }
+    }
+  }
+}
+
+async function openCamera(deviceId=""){
+  if(S.busy)return;
+  busy(true);
+  note("กำลังเปิดกล้อง...");
+  try{
+    if(!navigator.mediaDevices?.getUserMedia){
+      throw new Error("กรุณาเปิดลิงก์ HTTPS ของ GitHub Pages ผ่าน Safari");
+    }
+    stopStream();
+    const stream=await navigator.mediaDevices.getUserMedia({
+      audio:false,
+      video:{
+        width:{ideal:1920},height:{ideal:1080},
+        ...(deviceId?{deviceId:{exact:deviceId}}:{facingMode:{ideal:S.facing}})
+      }
+    });
+    S.stream=stream;
+    video.srcObject=stream;
+    await video.play();
+
+    for(let n=0;n<30&&!video.videoWidth;n++)await wait(100);
+    if(!video.videoWidth)throw new Error("กล้องยังไม่พร้อม ลองเปิดใหม่");
+
+    const track=stream.getVideoTracks()[0];
+    const settings=track.getSettings();
+    if(settings.facingMode)S.facing=settings.facingMode;
+
+    const devices=await navigator.mediaDevices.enumerateDevices();
+    $("device").replaceChildren(new Option("อัตโนมัติ",""));
+    devices.filter(d=>d.kind==="videoinput").forEach((d,i)=>{
+      $("device").add(new Option(d.label||`กล้อง ${i+1}`,d.deviceId));
+    });
+    $("device").value=settings.deviceId||"";
+
+    track.addEventListener("ended",()=>{
+      if(S.stream===stream){
+        S.stream=null;S.cancelled=true;
+        note("กล้องหยุดทำงาน กรุณาเปิดกล้องใหม่");
+        updateButtons();
+      }
+    });
+
+    note("กล้องพร้อมแล้ว กดปุ่ม “ถ่าย” บนภาพกล้องได้เลย");
+    await applyLight();
+    await keepAwake();
+  }catch(e){
+    stopStream();
+    note(e.name==="NotAllowedError"
+      ?"ไม่ได้รับอนุญาตใช้กล้อง กรุณาอนุญาตกล้องให้เว็บไซต์ใน Safari"
+      :`เปิดกล้องไม่สำเร็จ: ${e.message}`);
+  }finally{
+    busy(false);
+  }
+}
+
+/* ---------- เสียง ---------- */
+function initAudio(){
+  if(!$("sound").checked)return;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    S.audio ||= new AC();
+    S.audio.resume().catch(()=>{});
+  }catch{}
+}
+
+function beep(final=false){
+  if(!$("sound").checked||!S.audio)return;
+  try{
+    const o=S.audio.createOscillator();
+    const g=S.audio.createGain();
+    o.frequency.value=final?980:650;
+    g.gain.setValueAtTime(.04,S.audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,S.audio.currentTime+.09);
+    o.connect(g);g.connect(S.audio.destination);
+    o.start();o.stop(S.audio.currentTime+.1);
+  }catch{}
+}
+
+/* ---------- ถ่ายภาพ ---------- */
+function snapshot(){
+  if(video.readyState<2||!video.videoWidth)throw new Error("กล้องไม่พร้อม");
+  const scale=Math.min(1,1600/Math.max(video.videoWidth,video.videoHeight));
+  const c=document.createElement("canvas");
+  c.width=Math.round(video.videoWidth*scale);
+  c.height=Math.round(video.videoHeight*scale);
+  c.getContext("2d").drawImage(video,0,0,c.width,c.height);
+  return c;
+}
+
+async function capture(only=null){
+  if(S.busy||!cameraReady())return;
+  initAudio();
+  S.capturing=true;S.cancelled=false;
+  busy(true);
+
+  const slots=geometry().slots;
+  const indices=only===null
+    ?slots.map((_,i)=>i).filter(i=>!S.shots[i])
+    :[only];
+
+  try{
+    for(const index of indices){
+      $("countdown").hidden=false;
+      $("shotLabel").textContent=`ภาพที่ ${index+1} / ${slots.length}`;
+
+      for(let n=Number($("timer").value);n>0;n--){
+        if(S.cancelled)throw new Error("CANCELLED");
+        $("number").textContent=String(n);
+        beep();
+        await wait(1000);
+      }
+
+      if(S.cancelled)throw new Error("CANCELLED");
+      $("number").textContent="ยิ้ม!";
+
+      if($("light").value==="screen"){
+        $("flashScreen").hidden=false;
+        await wait(260);
+      }
+      if(S.cancelled)throw new Error("CANCELLED");
+
+      const photo=snapshot();
+      if(S.shots[index]){S.shots[index].width=1;S.shots[index].height=1;}
+      S.shots[index]=photo;
+      invalidate();
+      beep(true);
+      await wait(60);
+      $("flashScreen").hidden=true;
+      $("countdown").hidden=true;
+      render();
+      await wait(350);
+    }
+
+    if(complete()){
+      showTab("review");
+      note("ครบแล้ว ตรวจภาพ ตั้งชื่อ แล้วกด “บันทึกเข้าคิว”");
+    }
+  }catch(e){
+    note(e.message==="CANCELLED"
+      ?"หยุดแล้ว ภาพที่ถ่ายไปยังอยู่ กดถ่ายต่อได้"
+      :`ถ่ายไม่สำเร็จ: ${e.message}`);
+  }finally{
+    $("countdown").hidden=true;
+    $("flashScreen").hidden=true;
+    S.capturing=false;
+    busy(false);
+  }
+}
+
+/* ---------- ไฟล์ ---------- */
+function toBlob(canvas){
+  return new Promise((resolve,reject)=>{
+    canvas.toBlob(
+      b=>b?resolve(b):reject(new Error("สร้างไฟล์ไม่สำเร็จ")),
+      "image/jpeg",.95
+    );
+  });
+}
+
+function download(url,name){
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  note("ส่งไฟล์ให้ Safari แล้ว ตรวจในรายการดาวน์โหลด หรือแอปไฟล์");
+}
+
+function share(job){
+  const file=new File([job.photoBlob],fileBase(job)+".jpg",{type:"image/jpeg"});
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:job.name}).catch(e=>{
+      if(e.name!=="AbortError")note("แชร์ไม่ได้ กรุณาใช้ปุ่มดาวน์โหลดแทน");
+    });
+  }else{
+    download(job.photoURL,fileBase(job)+".jpg");
+  }
+}
+
+function printJob(job){
+  const popup=window.open("","_blank");
+  if(!popup){
+    note("Safari บล็อกหน้าพิมพ์ ลองอนุญาตป๊อปอัป หรือดาวน์โหลดไฟล์พิมพ์แทน");
+    return;
+  }
+
+  popup.document.open();
+  popup.document.write(`<!doctype html>
+<html lang="th"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>พิมพ์ภาพ 4×6</title>
+<style>
+@page{size:4in 6in;margin:0}
+*{box-sizing:border-box}
+body{margin:0;background:#eee;font:16px system-ui}
+nav{padding:16px;line-height:1.7}
+button{padding:12px 20px;font:inherit}
+img{display:block;width:4in;height:6in;object-fit:contain;background:white}
+@media print{
+  html,body{width:4in;height:6in;background:white;margin:0;padding:0}
+  nav{display:none}
+  img{width:4in;height:6in;break-inside:avoid}
+}
+</style></head>
+<body>
+<nav>
+<button id="go">เปิดหน้าต่างพิมพ์</button>
+<p>เลือกกระดาษ 4×6 นิ้ว ตรวจตัวอย่างก่อนพิมพ์ แล้วกลับแท็บโฟโต้บูธ</p>
+</nav>
+<img id="sheet" alt="แผ่นพิมพ์ 4×6">
+</body></html>`);
+  popup.document.close();
+  popup.opener=null;
+
+  popup.document.getElementById("go").onclick=()=>{
+    popup.focus();
+    popup.print();
+  };
+
+  const image=popup.document.getElementById("sheet");
+  image.onload=()=>setTimeout(()=>{
+    if(!popup.closed){popup.focus();popup.print();}
+  },300);
+  image.src=job.printURL;
+
+  note(`เปิดหน้าพิมพ์ “${job.name}” แล้ว ตรวจขนาดกระดาษก่อนยืนยันพิมพ์`);
+}
+
+function showReady(job){
+  S.current=job;
+  $("ready").hidden=false;
+  $("readyTitle").textContent=job.name;
+  $("readyCode").textContent=`รหัส ${job.code} · พร้อมพิมพ์และส่งให้ลูกค้า`;
+}
+
+function renameJob(job){
+  const value=prompt("ตั้งชื่อชุดภาพ",job.name);
+  if(value===null)return;
+  const name=cleanName(value);
+  if(!name){
+    note("ชื่อว่าง หรือมีแต่ตัวอักษรที่ใช้ไม่ได้");
+    return;
+  }
+  job.name=name;
+  if(S.current===job)showReady(job);
+  renderQueue();
+  note(`เปลี่ยนชื่อเป็น “${name}” แล้ว`);
+}
+
+async function prepare(){
+  if(S.busy||!complete())return;
+  if(S.jobs.length>=15){
+    note("คิวเต็ม 15 ชุดแล้ว ดาวน์โหลดงานเก่าให้ครบ แล้วลบบางชุดก่อน");
+    showTab("queue");
+    return;
+  }
+
+  busy(true);
+  note("กำลังเตรียมไฟล์ภาพและไฟล์พิมพ์...");
+  try{
+    render();
+    const [photo,print]=await Promise.all([toBlob(design),toBlob(printCanvas)]);
+    S.sequence++;
+    const code=`B${String(S.sequence).padStart(3,"0")}-${Date.now().toString(36).slice(-4).toUpperCase()}`;
+    const name=cleanName($("jobName").value)||`ชุดที่ ${S.sequence}`;
+
+    const job={
+      name,code,time:new Date(),printed:false,
+      photoBlob:photo,
+      photoURL:URL.createObjectURL(photo),
+      printURL:URL.createObjectURL(print)
+    };
+
+    S.jobs.unshift(job);
+    $("jobName").value="";
+    showReady(job);
+    renderQueue();
+    note(`บันทึก “${name}” เข้าคิวแล้ว กดพิมพ์ หรือแชร์ให้ลูกค้าได้เลย`);
+  }catch(e){
+    note(`เตรียมไฟล์ไม่สำเร็จ: ${e.message}`);
+  }finally{
+    busy(false);
+  }
+}
+
+/* ---------- คิว ---------- */
+function smallButton(text,handler,extra=""){
+  const b=document.createElement("button");
+  b.className=`small lock ${extra}`;
+  b.textContent=text;
+  b.onclick=handler;
+  return b;
+}
+
+function renderQueue(){
+  const parent=$("queueList");
+  parent.replaceChildren();
+  const pending=S.jobs.filter(j=>!j.printed).length;
+  $("queueCount").textContent=`ทั้งหมด ${S.jobs.length} ชุด · รอพิมพ์ ${pending} ชุด`;
+  $("queueBadge").textContent=pending?String(pending):"";
+
+  if(!S.jobs.length){
+    const empty=document.createElement("p");
+    empty.className="muted";
+    empty.textContent="ยังไม่มีชุดภาพ ทำให้ครบทุกช่องแล้วกด “บันทึกเข้าคิว”";
+    parent.append(empty);
+  }
+
+  for(const job of S.jobs){
+    const row=document.createElement("div");
+    row.className="job";
+
+    const image=document.createElement("img");
+    image.src=job.photoURL;
+    image.alt=job.name;
+
+    const info=document.createElement("div");
+    info.className="jobinfo";
+    const title=document.createElement("b");
+    title.textContent=job.name;
+    const details=document.createElement("small");
+    details.textContent=
+      `${job.code} · ${job.time.toLocaleTimeString("th-TH")} · `+
+      (job.printed?"พิมพ์แล้ว":"รอพิมพ์");
+    if(job.printed)details.className="done";
+    info.append(title,details);
+
+    const actions=document.createElement("div");
+    actions.className="row";
+    actions.append(
+      smallButton("พิมพ์",()=>printJob(job)),
+      smallButton("แชร์",()=>share(job)),
+      smallButton("ภาพลูกค้า",()=>download(job.photoURL,fileBase(job)+".jpg")),
+      smallButton("ไฟล์พิมพ์",()=>download(job.printURL,fileBase(job)+"-4x6.jpg")),
+      smallButton("แก้ชื่อ",()=>renameJob(job)),
+      smallButton(job.printed?"คืนคิว":"พิมพ์แล้ว",()=>{
+        job.printed=!job.printed;
+        renderQueue();
+      }),
+      smallButton("ลบ",()=>{
+        if(!confirm(`ลบ “${job.name}” ออกจากคิว? ตรวจว่าดาวน์โหลดหรือส่งภาพแล้ว`))return;
+        URL.revokeObjectURL(job.photoURL);
+        URL.revokeObjectURL(job.printURL);
+        S.jobs=S.jobs.filter(j=>j!==job);
+        if(S.current===job)invalidate();
+        renderQueue();
+      },"danger")
+    );
+
+    row.append(image,info,actions);
+    parent.append(row);
+  }
+  updateButtons();
+}
+
+/* ---------- ปุ่มต่าง ๆ ---------- */
+$("startCam").onclick=()=>openCamera($("device").value);
+$("openCamera").onclick=()=>openCamera($("device").value);
+
+$("switchCamera").onclick=()=>{
+  S.facing=S.facing==="user"?"environment":"user";
+  openCamera("");
+};
+
+$("device").onchange=()=>openCamera($("device").value);
+
+$("closeCamera").onclick=()=>{
+  stopStream();
+  updateButtons();
+  note("ปิดกล้องแล้ว ภาพที่มีอยู่ยังอยู่ในแท็บนี้");
+};
+
+$("light").onchange=async()=>{
+  if(S.busy)return;
+  busy(true);
+  try{await applyLight();}
+  finally{busy(false);}
+};
+
+$("shutter").onclick=()=>{
+  if(S.capturing){
+    S.cancelled=true;
+    $("flashScreen").hidden=true;
+    note("กำลังหยุดถ่าย...");
+  }else{
+    capture();
+  }
+};
+
+$("prepare").onclick=prepare;
+$("jobName").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){e.preventDefault();prepare();}
+});
+
+$("downloadPhoto").onclick=()=>{
+  if(S.current)download(S.current.photoURL,fileBase(S.current)+".jpg");
+};
+$("downloadPrint").onclick=()=>{
+  if(S.current)download(S.current.printURL,fileBase(S.current)+"-4x6.jpg");
+};
+$("sharePhoto").onclick=()=>{if(S.current)share(S.current);};
+$("printPhoto").onclick=()=>{if(S.current)printJob(S.current);};
+$("renameCurrent").onclick=()=>{if(S.current)renameJob(S.current);};
+
+$("next").onclick=()=>{
+  const unsaved=S.shots.some(Boolean)&&!S.current;
+  if(unsaved&&!confirm("ภาพชุดนี้ยังไม่ได้บันทึกเข้าคิว เริ่มชุดใหม่เลยหรือไม่?"))return;
+  clearShots();
+  $("jobName").value="";
+  render();
+  note("พร้อมสำหรับลูกค้าคนถัดไป กดปุ่ม “ถ่าย” หรือใส่รูปจากเครื่องได้เลย");
+};
+
+$("layout").onchange=()=>{
+  if(S.shots.some(Boolean)&&
+     !confirm("เปลี่ยนรูปแบบจะล้างภาพชุดปัจจุบัน ต้องการเปลี่ยนหรือไม่?")){
+    $("layout").value=S.layout;
+    return;
+  }
+  S.layout=$("layout").value;
+  clearShots();
+  if(S.layout==="single")$("frame").value="0";
+  render();
+};
+
+["filter","frame","mirror","date","cut"].forEach(id=>{
+  $(id).addEventListener("change",()=>{invalidate();render();});
+});
+
+let editTimeout;
+function scheduleRender(){
+  invalidate();
+  clearTimeout(editTimeout);
+  editTimeout=setTimeout(render,180);
+}
+$("caption").addEventListener("input",scheduleRender);
+$("zoom").addEventListener("input",scheduleRender);
+
+$("full").onclick=async()=>{
+  const el=document.documentElement;
+  try{
+    if(document.fullscreenElement||document.webkitFullscreenElement){
+      (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    }else if(el.requestFullscreen){
+      await el.requestFullscreen();
+    }else if(el.webkitRequestFullscreen){
+      el.webkitRequestFullscreen();
+    }else{
+      note("Safari รุ่นนี้ไม่รองรับปุ่มเต็มหน้าจอ แต่ใช้งานได้ตามปกติ");
+    }
+  }catch{
+    note("เปิดเต็มหน้าจอไม่ได้ แต่ยังใช้งานได้ตามปกติ");
+  }
+};
+
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden&&S.capturing){
+    S.cancelled=true;
+    $("flashScreen").hidden=true;
+  }
+  if(!document.hidden&&S.stream)keepAwake();
+});
+
+window.addEventListener("beforeunload",e=>{
+  if(S.shots.some(Boolean)||S.jobs.length){
+    e.preventDefault();
+    e.returnValue="";
+  }
+});
+
+render();
+renderQueue();
+</script>
+</body>
+</html>
